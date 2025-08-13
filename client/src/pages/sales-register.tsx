@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { generateInvoicePDF, generateReportPDF } from "@/lib/pdf-generator";
 import type { SalesInvoice, Customer } from "@shared/schema";
 
 interface SalesInvoiceWithCustomer extends SalesInvoice {
@@ -58,9 +59,78 @@ export default function SalesRegister() {
     sum + parseFloat(invoice.outstandingAmount), 0
   ) || 0;
 
-  const handleExportPDF = () => {
-    // PDF export functionality will be implemented
-    console.log("Exporting sales register to PDF");
+  const handleExportPDF = async () => {
+    try {
+      const reportData = {
+        title: "Sales Register Report",
+        subtitle: `Generated on ${new Date().toLocaleDateString('en-IN')}`,
+        summary: {
+          totalAmount: totalAmount,
+          totalOutstanding: totalOutstanding,
+          totalInvoices: filteredInvoices?.length || 0,
+        },
+        data: filteredInvoices?.map(invoice => ({
+          date: new Date(invoice.invoiceDate).toLocaleDateString('en-IN'),
+          invoiceNumber: invoice.invoiceNumber,
+          chalanNumber: invoice.chalanNumber || '-',
+          customer: getCustomerName(invoice.customerId),
+          amount: parseFloat(invoice.totalAmount),
+          outstanding: parseFloat(invoice.outstandingAmount),
+          status: invoice.status,
+        })) || [],
+        columns: [
+          { key: "date", label: "Date" },
+          { key: "invoiceNumber", label: "Invoice No" },
+          { key: "chalanNumber", label: "Chalan No" },
+          { key: "customer", label: "Customer" },
+          { key: "amount", label: "Amount", type: "currency" as const },
+          { key: "outstanding", label: "Outstanding", type: "currency" as const },
+          { key: "status", label: "Status" },
+        ],
+      };
+
+      await generateReportPDF(reportData);
+    } catch (error) {
+      console.error("Error exporting PDF:", error);
+    }
+  };
+
+  const handleDownloadInvoice = async (invoice: SalesInvoice) => {
+    try {
+      // Get customer details
+      const customer = customers?.find(c => c.id === invoice.customerId);
+      if (!customer) {
+        console.error("Customer not found");
+        return;
+      }
+
+      // Get invoice items (you might need to fetch these from the API)
+      // For now, we'll create a basic structure
+      const invoiceData = {
+        invoice: {
+          ...invoice,
+          customer,
+          items: [{
+            product: { name: "Product", unit: "pcs" },
+            quantity: 1,
+            rate: parseFloat(invoice.totalAmount),
+            gstRate: 0,
+            amount: parseFloat(invoice.totalAmount),
+            gstAmount: 0,
+            totalAmount: parseFloat(invoice.totalAmount),
+          }],
+        },
+        totals: {
+          subtotal: parseFloat(invoice.subtotal),
+          gstAmount: parseFloat(invoice.gstAmount || "0"),
+          total: parseFloat(invoice.totalAmount),
+        },
+      };
+
+      await generateInvoicePDF(invoiceData);
+    } catch (error) {
+      console.error("Error downloading invoice:", error);
+    }
   };
 
   if (isLoading) {
@@ -201,7 +271,11 @@ export default function SalesRegister() {
                       <Button size="sm" variant="outline">
                         <i className="fas fa-eye"></i>
                       </Button>
-                      <Button size="sm" variant="outline">
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => handleDownloadInvoice(invoice)}
+                      >
                         <i className="fas fa-download"></i>
                       </Button>
                     </div>

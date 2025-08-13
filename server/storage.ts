@@ -11,6 +11,8 @@ import {
   type GpEntryItem, type InsertGpEntryItem
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { promises as fs } from "fs";
+import path from "path";
 
 export interface IStorage {
   // Customer operations
@@ -85,7 +87,8 @@ export interface IStorage {
   deleteGpEntryItem(id: string): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
+export class FileStorage implements IStorage {
+  private dataDir = path.join(process.cwd(), 'data');
   private customers: Map<string, Customer> = new Map();
   private vendors: Map<string, Vendor> = new Map();
   private products: Map<string, Product> = new Map();
@@ -97,6 +100,164 @@ export class MemStorage implements IStorage {
   private gpEntries: Map<string, GpEntry> = new Map();
   private gpEntryItems: Map<string, GpEntryItem> = new Map();
 
+  constructor() {
+    this.ensureDataDir();
+    this.loadData();
+  }
+
+  private async ensureDataDir() {
+    try {
+      await fs.mkdir(this.dataDir, { recursive: true });
+    } catch (error) {
+      console.error('Error creating data directory:', error);
+    }
+  }
+
+  private async loadData() {
+    try {
+      // Load customers
+      const customersPath = path.join(this.dataDir, 'customers.json');
+      if (await this.fileExists(customersPath)) {
+        const data = await fs.readFile(customersPath, 'utf-8');
+        const customers = JSON.parse(data);
+        this.customers = new Map(customers.map((c: Customer) => [c.id, c]));
+      }
+
+      // Load vendors
+      const vendorsPath = path.join(this.dataDir, 'vendors.json');
+      if (await this.fileExists(vendorsPath)) {
+        const data = await fs.readFile(vendorsPath, 'utf-8');
+        const vendors = JSON.parse(data);
+        this.vendors = new Map(vendors.map((v: Vendor) => [v.id, v]));
+      }
+
+      // Load products
+      const productsPath = path.join(this.dataDir, 'products.json');
+      if (await this.fileExists(productsPath)) {
+        const data = await fs.readFile(productsPath, 'utf-8');
+        const products = JSON.parse(data);
+        this.products = new Map(products.map((p: Product) => [p.id, p]));
+      }
+
+      // Load sales invoices
+      const invoicesPath = path.join(this.dataDir, 'salesInvoices.json');
+      if (await this.fileExists(invoicesPath)) {
+        const data = await fs.readFile(invoicesPath, 'utf-8');
+        const invoices = JSON.parse(data);
+        this.salesInvoices = new Map(invoices.map((i: SalesInvoice) => [i.id, i]));
+      }
+
+      // Load sales invoice items
+      const invoiceItemsPath = path.join(this.dataDir, 'salesInvoiceItems.json');
+      if (await this.fileExists(invoiceItemsPath)) {
+        const data = await fs.readFile(invoiceItemsPath, 'utf-8');
+        const items = JSON.parse(data);
+        this.salesInvoiceItems = new Map(items.map((item: SalesInvoiceItem) => [item.id, item]));
+      }
+
+      // Load purchase entries
+      const purchasesPath = path.join(this.dataDir, 'purchaseEntries.json');
+      if (await this.fileExists(purchasesPath)) {
+        const data = await fs.readFile(purchasesPath, 'utf-8');
+        const purchases = JSON.parse(data);
+        this.purchaseEntries = new Map(purchases.map((p: PurchaseEntry) => [p.id, p]));
+      }
+
+      // Load purchase entry items
+      const purchaseItemsPath = path.join(this.dataDir, 'purchaseEntryItems.json');
+      if (await this.fileExists(purchaseItemsPath)) {
+        const data = await fs.readFile(purchaseItemsPath, 'utf-8');
+        const items = JSON.parse(data);
+        this.purchaseEntryItems = new Map(items.map((item: PurchaseEntryItem) => [item.id, item]));
+      }
+
+      // Load bank cash transactions
+      const transactionsPath = path.join(this.dataDir, 'bankCashTransactions.json');
+      if (await this.fileExists(transactionsPath)) {
+        const data = await fs.readFile(transactionsPath, 'utf-8');
+        const transactions = JSON.parse(data);
+        this.bankCashTransactions = new Map(transactions.map((t: BankCashTransaction) => [t.id, t]));
+      }
+
+      // Load GP entries
+      const gpEntriesPath = path.join(this.dataDir, 'gpEntries.json');
+      if (await this.fileExists(gpEntriesPath)) {
+        const data = await fs.readFile(gpEntriesPath, 'utf-8');
+        const entries = JSON.parse(data);
+        this.gpEntries = new Map(entries.map((e: GpEntry) => [e.id, e]));
+      }
+
+      // Load GP entry items
+      const gpItemsPath = path.join(this.dataDir, 'gpEntryItems.json');
+      if (await this.fileExists(gpItemsPath)) {
+        const data = await fs.readFile(gpItemsPath, 'utf-8');
+        const items = JSON.parse(data);
+        this.gpEntryItems = new Map(items.map((item: GpEntryItem) => [item.id, item]));
+      }
+
+      console.log('Data loaded successfully from files');
+    } catch (error) {
+      console.error('Error loading data:', error);
+    }
+  }
+
+  private async saveData() {
+    try {
+      // Save customers
+      const customersPath = path.join(this.dataDir, 'customers.json');
+      await fs.writeFile(customersPath, JSON.stringify(Array.from(this.customers.values()), null, 2));
+
+      // Save vendors
+      const vendorsPath = path.join(this.dataDir, 'vendors.json');
+      await fs.writeFile(vendorsPath, JSON.stringify(Array.from(this.vendors.values()), null, 2));
+
+      // Save products
+      const productsPath = path.join(this.dataDir, 'products.json');
+      await fs.writeFile(productsPath, JSON.stringify(Array.from(this.products.values()), null, 2));
+
+      // Save sales invoices
+      const invoicesPath = path.join(this.dataDir, 'salesInvoices.json');
+      await fs.writeFile(invoicesPath, JSON.stringify(Array.from(this.salesInvoices.values()), null, 2));
+
+      // Save sales invoice items
+      const invoiceItemsPath = path.join(this.dataDir, 'salesInvoiceItems.json');
+      await fs.writeFile(invoiceItemsPath, JSON.stringify(Array.from(this.salesInvoiceItems.values()), null, 2));
+
+      // Save purchase entries
+      const purchasesPath = path.join(this.dataDir, 'purchaseEntries.json');
+      await fs.writeFile(purchasesPath, JSON.stringify(Array.from(this.purchaseEntries.values()), null, 2));
+
+      // Save purchase entry items
+      const purchaseItemsPath = path.join(this.dataDir, 'purchaseEntryItems.json');
+      await fs.writeFile(purchaseItemsPath, JSON.stringify(Array.from(this.purchaseEntryItems.values()), null, 2));
+
+      // Save bank cash transactions
+      const transactionsPath = path.join(this.dataDir, 'bankCashTransactions.json');
+      await fs.writeFile(transactionsPath, JSON.stringify(Array.from(this.bankCashTransactions.values()), null, 2));
+
+      // Save GP entries
+      const gpEntriesPath = path.join(this.dataDir, 'gpEntries.json');
+      await fs.writeFile(gpEntriesPath, JSON.stringify(Array.from(this.gpEntries.values()), null, 2));
+
+      // Save GP entry items
+      const gpItemsPath = path.join(this.dataDir, 'gpEntryItems.json');
+      await fs.writeFile(gpItemsPath, JSON.stringify(Array.from(this.gpEntryItems.values()), null, 2));
+
+      console.log('Data saved successfully to files');
+    } catch (error) {
+      console.error('Error saving data:', error);
+    }
+  }
+
+  private async fileExists(filePath: string): Promise<boolean> {
+    try {
+      await fs.access(filePath);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   // Customer operations
   async getCustomers(): Promise<Customer[]> {
     return Array.from(this.customers.values());
@@ -106,14 +267,21 @@ export class MemStorage implements IStorage {
     return this.customers.get(id);
   }
 
-  async createCustomer(insertCustomer: InsertCustomer): Promise<Customer> {
+  async createCustomer(insertData: InsertCustomer): Promise<Customer> {
     const id = randomUUID();
     const customer: Customer = {
-      ...insertCustomer,
       id,
       createdAt: new Date(),
+      name: insertData.name,
+      address: insertData.address ?? null,
+      email: insertData.email ?? null,
+      contactPerson: insertData.contactPerson ?? null,
+      phone: insertData.phone ?? null,
+      gstNumber: insertData.gstNumber ?? null,
+      outstandingAmount: insertData.outstandingAmount ?? null,
     };
     this.customers.set(id, customer);
+    await this.saveData(); // Save after each operation
     return customer;
   }
 
@@ -123,11 +291,13 @@ export class MemStorage implements IStorage {
     
     const updated = { ...customer, ...updates };
     this.customers.set(id, updated);
+    await this.saveData(); // Save after each operation
     return updated;
   }
 
   async deleteCustomer(id: string): Promise<void> {
     this.customers.delete(id);
+    await this.saveData(); // Save after each operation
   }
 
   // Vendor operations
@@ -139,14 +309,21 @@ export class MemStorage implements IStorage {
     return this.vendors.get(id);
   }
 
-  async createVendor(insertVendor: InsertVendor): Promise<Vendor> {
+  async createVendor(insertData: InsertVendor): Promise<Vendor> {
     const id = randomUUID();
     const vendor: Vendor = {
-      ...insertVendor,
       id,
       createdAt: new Date(),
+      name: insertData.name,
+      address: insertData.address ?? null,
+      email: insertData.email ?? null,
+      contactPerson: insertData.contactPerson ?? null,
+      phone: insertData.phone ?? null,
+      gstNumber: insertData.gstNumber ?? null,
+      outstandingAmount: insertData.outstandingAmount ?? null,
     };
     this.vendors.set(id, vendor);
+    await this.saveData(); // Save after each operation
     return vendor;
   }
 
@@ -156,11 +333,13 @@ export class MemStorage implements IStorage {
     
     const updated = { ...vendor, ...updates };
     this.vendors.set(id, updated);
+    await this.saveData(); // Save after each operation
     return updated;
   }
 
   async deleteVendor(id: string): Promise<void> {
     this.vendors.delete(id);
+    await this.saveData(); // Save after each operation
   }
 
   // Product operations
@@ -176,14 +355,23 @@ export class MemStorage implements IStorage {
     return Array.from(this.products.values()).filter(p => p.category === category);
   }
 
-  async createProduct(insertProduct: InsertProduct): Promise<Product> {
+  async createProduct(insertData: InsertProduct): Promise<Product> {
     const id = randomUUID();
     const product: Product = {
-      ...insertProduct,
       id,
       createdAt: new Date(),
+      name: insertData.name,
+      category: insertData.category,
+      unit: insertData.unit,
+      color: insertData.color ?? null,
+      quality: insertData.quality ?? null,
+      rate: insertData.rate ?? null,
+      gstRate: insertData.gstRate ?? null,
+      stock: insertData.stock ?? null,
+      minStock: insertData.minStock ?? null,
     };
     this.products.set(id, product);
+    await this.saveData(); // Save after each operation
     return product;
   }
 
@@ -193,11 +381,13 @@ export class MemStorage implements IStorage {
     
     const updated = { ...product, ...updates };
     this.products.set(id, updated);
+    await this.saveData(); // Save after each operation
     return updated;
   }
 
   async deleteProduct(id: string): Promise<void> {
     this.products.delete(id);
+    await this.saveData(); // Save after each operation
   }
 
   async updateProductStock(id: string, quantity: number): Promise<void> {
@@ -209,6 +399,7 @@ export class MemStorage implements IStorage {
     
     const updated = { ...product, stock: newStock.toString() };
     this.products.set(id, updated);
+    await this.saveData(); // Save after each operation
   }
 
   // Sales Invoice operations
@@ -224,14 +415,25 @@ export class MemStorage implements IStorage {
     return Array.from(this.salesInvoices.values()).filter(inv => inv.customerId === customerId);
   }
 
-  async createSalesInvoice(insertInvoice: InsertSalesInvoice): Promise<SalesInvoice> {
+  async createSalesInvoice(insertData: InsertSalesInvoice): Promise<SalesInvoice> {
     const id = randomUUID();
     const invoice: SalesInvoice = {
-      ...insertInvoice,
       id,
       createdAt: new Date(),
+      invoiceNumber: insertData.invoiceNumber,
+      chalanNumber: insertData.chalanNumber ?? null,
+      customerId: insertData.customerId,
+      invoiceDate: insertData.invoiceDate,
+      subtotal: insertData.subtotal,
+      gstAmount: insertData.gstAmount ?? null,
+      totalAmount: insertData.totalAmount,
+      paidAmount: insertData.paidAmount ?? null,
+      outstandingAmount: insertData.outstandingAmount,
+      status: insertData.status ?? "pending",
+      notes: insertData.notes ?? null,
     };
     this.salesInvoices.set(id, invoice);
+    await this.saveData(); // Save after each operation
     return invoice;
   }
 
@@ -241,11 +443,13 @@ export class MemStorage implements IStorage {
     
     const updated = { ...invoice, ...updates };
     this.salesInvoices.set(id, updated);
+    await this.saveData(); // Save after each operation
     return updated;
   }
 
   async deleteSalesInvoice(id: string): Promise<void> {
     this.salesInvoices.delete(id);
+    await this.saveData(); // Save after each operation
   }
 
   // Sales Invoice Items
@@ -255,8 +459,14 @@ export class MemStorage implements IStorage {
 
   async createSalesInvoiceItem(insertItem: InsertSalesInvoiceItem): Promise<SalesInvoiceItem> {
     const id = randomUUID();
-    const item: SalesInvoiceItem = { ...insertItem, id };
+    const item: SalesInvoiceItem = { 
+      ...insertItem, 
+      id,
+      gstRate: insertItem.gstRate ?? null,
+      gstAmount: insertItem.gstAmount ?? null,
+    };
     this.salesInvoiceItems.set(id, item);
+    await this.saveData(); // Save after each operation
     return item;
   }
 
@@ -266,11 +476,13 @@ export class MemStorage implements IStorage {
     
     const updated = { ...item, ...updates };
     this.salesInvoiceItems.set(id, updated);
+    await this.saveData(); // Save after each operation
     return updated;
   }
 
   async deleteSalesInvoiceItem(id: string): Promise<void> {
     this.salesInvoiceItems.delete(id);
+    await this.saveData(); // Save after each operation
   }
 
   // Purchase Entry operations
@@ -286,14 +498,24 @@ export class MemStorage implements IStorage {
     return Array.from(this.purchaseEntries.values()).filter(entry => entry.vendorId === vendorId);
   }
 
-  async createPurchaseEntry(insertEntry: InsertPurchaseEntry): Promise<PurchaseEntry> {
+  async createPurchaseEntry(insertData: InsertPurchaseEntry): Promise<PurchaseEntry> {
     const id = randomUUID();
     const entry: PurchaseEntry = {
-      ...insertEntry,
       id,
       createdAt: new Date(),
+      purchaseNumber: insertData.purchaseNumber,
+      vendorId: insertData.vendorId,
+      purchaseDate: insertData.purchaseDate,
+      subtotal: insertData.subtotal,
+      gstAmount: insertData.gstAmount ?? null,
+      totalAmount: insertData.totalAmount,
+      paidAmount: insertData.paidAmount ?? null,
+      outstandingAmount: insertData.outstandingAmount,
+      status: insertData.status ?? "pending",
+      notes: insertData.notes ?? null,
     };
     this.purchaseEntries.set(id, entry);
+    await this.saveData(); // Save after each operation
     return entry;
   }
 
@@ -303,11 +525,13 @@ export class MemStorage implements IStorage {
     
     const updated = { ...entry, ...updates };
     this.purchaseEntries.set(id, updated);
+    await this.saveData(); // Save after each operation
     return updated;
   }
 
   async deletePurchaseEntry(id: string): Promise<void> {
     this.purchaseEntries.delete(id);
+    await this.saveData(); // Save after each operation
   }
 
   // Purchase Entry Items
@@ -317,8 +541,14 @@ export class MemStorage implements IStorage {
 
   async createPurchaseEntryItem(insertItem: InsertPurchaseEntryItem): Promise<PurchaseEntryItem> {
     const id = randomUUID();
-    const item: PurchaseEntryItem = { ...insertItem, id };
+    const item: PurchaseEntryItem = { 
+      ...insertItem, 
+      id,
+      gstRate: insertItem.gstRate ?? null,
+      gstAmount: insertItem.gstAmount ?? null,
+    };
     this.purchaseEntryItems.set(id, item);
+    await this.saveData(); // Save after each operation
     return item;
   }
 
@@ -328,11 +558,13 @@ export class MemStorage implements IStorage {
     
     const updated = { ...item, ...updates };
     this.purchaseEntryItems.set(id, updated);
+    await this.saveData(); // Save after each operation
     return updated;
   }
 
   async deletePurchaseEntryItem(id: string): Promise<void> {
     this.purchaseEntryItems.delete(id);
+    await this.saveData(); // Save after each operation
   }
 
   // Bank/Cash Transaction operations
@@ -344,14 +576,23 @@ export class MemStorage implements IStorage {
     return this.bankCashTransactions.get(id);
   }
 
-  async createBankCashTransaction(insertTransaction: InsertBankCashTransaction): Promise<BankCashTransaction> {
+  async createBankCashTransaction(insertData: InsertBankCashTransaction): Promise<BankCashTransaction> {
     const id = randomUUID();
     const transaction: BankCashTransaction = {
-      ...insertTransaction,
       id,
       createdAt: new Date(),
+      amount: insertData.amount,
+      transactionType: insertData.transactionType,
+      accountType: insertData.accountType,
+      accountName: insertData.accountName ?? null,
+      partyId: insertData.partyId ?? null,
+      partyType: insertData.partyType ?? null,
+      referenceNumber: insertData.referenceNumber ?? null,
+      transactionDate: insertData.transactionDate,
+      description: insertData.description ?? null,
     };
     this.bankCashTransactions.set(id, transaction);
+    await this.saveData(); // Save after each operation
     return transaction;
   }
 
@@ -361,11 +602,13 @@ export class MemStorage implements IStorage {
     
     const updated = { ...transaction, ...updates };
     this.bankCashTransactions.set(id, updated);
+    await this.saveData(); // Save after each operation
     return updated;
   }
 
   async deleteBankCashTransaction(id: string): Promise<void> {
     this.bankCashTransactions.delete(id);
+    await this.saveData(); // Save after each operation
   }
 
   // GP Entry operations
@@ -377,14 +620,21 @@ export class MemStorage implements IStorage {
     return this.gpEntries.get(id);
   }
 
-  async createGpEntry(insertEntry: InsertGpEntry): Promise<GpEntry> {
+  async createGpEntry(insertData: InsertGpEntry): Promise<GpEntry> {
     const id = randomUUID();
     const entry: GpEntry = {
-      ...insertEntry,
       id,
       createdAt: new Date(),
+      customerId: insertData.customerId,
+      totalAmount: insertData.totalAmount,
+      gpNumber: insertData.gpNumber,
+      gpDate: insertData.gpDate,
+      totalQuantity: insertData.totalQuantity,
+      status: insertData.status ?? "pending",
+      notes: insertData.notes ?? null,
     };
     this.gpEntries.set(id, entry);
+    await this.saveData(); // Save after each operation
     return entry;
   }
 
@@ -394,11 +644,13 @@ export class MemStorage implements IStorage {
     
     const updated = { ...entry, ...updates };
     this.gpEntries.set(id, updated);
+    await this.saveData(); // Save after each operation
     return updated;
   }
 
   async deleteGpEntry(id: string): Promise<void> {
     this.gpEntries.delete(id);
+    await this.saveData(); // Save after each operation
   }
 
   // GP Entry Items
@@ -410,6 +662,7 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const item: GpEntryItem = { ...insertItem, id };
     this.gpEntryItems.set(id, item);
+    await this.saveData(); // Save after each operation
     return item;
   }
 
@@ -419,12 +672,14 @@ export class MemStorage implements IStorage {
     
     const updated = { ...item, ...updates };
     this.gpEntryItems.set(id, updated);
+    await this.saveData(); // Save after each operation
     return updated;
   }
 
   async deleteGpEntryItem(id: string): Promise<void> {
     this.gpEntryItems.delete(id);
+    await this.saveData(); // Save after each operation
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new FileStorage();

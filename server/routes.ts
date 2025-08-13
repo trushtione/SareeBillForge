@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import { sqliteStorage as storage } from "./sqlite-storage";
 import {
   insertCustomerSchema,
   insertVendorSchema,
@@ -140,6 +140,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Sales Invoice routes
+  app.get("/api/next-numbers", async (req, res) => {
+    try {
+      const yearParam = req.query.year as string | undefined;
+      const now = new Date();
+      const year = yearParam ? parseInt(yearParam, 10) : now.getFullYear();
+      const invoiceNumber = storage.getNextInvoiceNumber(year);
+      const chalanNumber = storage.getNextChalanNumber(year);
+      res.json({ invoiceNumber, chalanNumber });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
   app.get("/api/sales-invoices", async (req, res) => {
     const { customerId } = req.query;
     if (customerId) {
@@ -164,22 +176,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sales-invoices", async (req, res) => {
     try {
       const { items, ...invoiceData } = req.body;
+      
+      // Convert date string to Date object before validation
+      if (invoiceData.invoiceDate && typeof invoiceData.invoiceDate === 'string') {
+        invoiceData.invoiceDate = new Date(invoiceData.invoiceDate);
+      }
+      
+      // Convert numeric fields to strings for decimal database fields
+      if (typeof invoiceData.subtotal === 'number') {
+        invoiceData.subtotal = invoiceData.subtotal.toString();
+      }
+      if (typeof invoiceData.gstAmount === 'number') {
+        invoiceData.gstAmount = invoiceData.gstAmount.toString();
+      }
+      if (typeof invoiceData.totalAmount === 'number') {
+        invoiceData.totalAmount = invoiceData.totalAmount.toString();
+      }
+      if (typeof invoiceData.paidAmount === 'number') {
+        invoiceData.paidAmount = invoiceData.paidAmount.toString();
+      }
+      if (typeof invoiceData.outstandingAmount === 'number') {
+        invoiceData.outstandingAmount = invoiceData.outstandingAmount.toString();
+      }
+      
+      // Auto-fill invoiceNumber/chalanNumber if missing
+      const currentYear = new Date().getFullYear();
+      if (!invoiceData.invoiceNumber || invoiceData.invoiceNumber.trim() === "") {
+        invoiceData.invoiceNumber = storage.getNextInvoiceNumber(currentYear);
+      }
+      if (!invoiceData.chalanNumber || invoiceData.chalanNumber.trim() === "") {
+        invoiceData.chalanNumber = storage.getNextChalanNumber(currentYear);
+      }
+
       const parsedInvoiceData = insertSalesInvoiceSchema.parse(invoiceData);
       
       const invoice = await storage.createSalesInvoice(parsedInvoiceData);
       
       if (items && Array.isArray(items)) {
         for (const item of items) {
-          const parsedItem = insertSalesInvoiceItemSchema.parse({ ...item, invoiceId: invoice.id });
+          // Convert item numeric fields to strings
+          const processedItem = { ...item };
+          if (typeof processedItem.quantity === 'number') {
+            processedItem.quantity = processedItem.quantity.toString();
+          }
+          if (typeof processedItem.rate === 'number') {
+            processedItem.rate = processedItem.rate.toString();
+          }
+          if (typeof processedItem.amount === 'number') {
+            processedItem.amount = processedItem.amount.toString();
+          }
+          if (typeof processedItem.gstRate === 'number') {
+            processedItem.gstRate = processedItem.gstRate.toString();
+          }
+          if (typeof processedItem.gstAmount === 'number') {
+            processedItem.gstAmount = processedItem.gstAmount.toString();
+          }
+          if (typeof processedItem.totalAmount === 'number') {
+            processedItem.totalAmount = processedItem.totalAmount.toString();
+          }
+          
+          const parsedItem = insertSalesInvoiceItemSchema.parse({ ...processedItem, invoiceId: invoice.id });
           await storage.createSalesInvoiceItem(parsedItem);
           
           // Update product stock (decrease for sales)
-          await storage.updateProductStock(item.productId, -parseFloat(item.quantity));
+          const quantity = parseFloat(processedItem.quantity);
+          if (isNaN(quantity)) {
+            throw new Error(`Invalid quantity value: ${processedItem.quantity}`);
+          }
+          await storage.updateProductStock(item.productId, -quantity);
         }
       }
       
       res.status(201).json(invoice);
     } catch (error: any) {
+      console.error("Error creating sales invoice:", error);
+      console.error("Request body:", JSON.stringify(req.body, null, 2));
+      console.error("Error stack:", error.stack);
       res.status(400).json({ message: error.message });
     }
   });
@@ -214,22 +286,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/purchase-entries", async (req, res) => {
     try {
       const { items, ...entryData } = req.body;
+      
+      // Convert date string to Date object before validation
+      if (entryData.purchaseDate && typeof entryData.purchaseDate === 'string') {
+        entryData.purchaseDate = new Date(entryData.purchaseDate);
+      }
+      
+      // Convert numeric fields to strings for decimal database fields
+      if (typeof entryData.subtotal === 'number') {
+        entryData.subtotal = entryData.subtotal.toString();
+      }
+      if (typeof entryData.gstAmount === 'number') {
+        entryData.gstAmount = entryData.gstAmount.toString();
+      }
+      if (typeof entryData.totalAmount === 'number') {
+        entryData.totalAmount = entryData.totalAmount.toString();
+      }
+      if (typeof entryData.paidAmount === 'number') {
+        entryData.paidAmount = entryData.paidAmount.toString();
+      }
+      if (typeof entryData.outstandingAmount === 'number') {
+        entryData.outstandingAmount = entryData.outstandingAmount.toString();
+      }
+      
       const parsedEntryData = insertPurchaseEntrySchema.parse(entryData);
       
       const entry = await storage.createPurchaseEntry(parsedEntryData);
       
       if (items && Array.isArray(items)) {
         for (const item of items) {
-          const parsedItem = insertPurchaseEntryItemSchema.parse({ ...item, purchaseId: entry.id });
+          // Convert item numeric fields to strings
+          const processedItem = { ...item };
+          if (typeof processedItem.quantity === 'number') {
+            processedItem.quantity = processedItem.quantity.toString();
+          }
+          if (typeof processedItem.rate === 'number') {
+            processedItem.rate = processedItem.rate.toString();
+          }
+          if (typeof processedItem.amount === 'number') {
+            processedItem.amount = processedItem.amount.toString();
+          }
+          if (typeof processedItem.gstRate === 'number') {
+            processedItem.gstRate = processedItem.gstRate.toString();
+          }
+          if (typeof processedItem.gstAmount === 'number') {
+            processedItem.gstAmount = processedItem.gstAmount.toString();
+          }
+          if (typeof processedItem.totalAmount === 'number') {
+            processedItem.totalAmount = processedItem.totalAmount.toString();
+          }
+          
+          const parsedItem = insertPurchaseEntryItemSchema.parse({ ...processedItem, purchaseId: entry.id });
           await storage.createPurchaseEntryItem(parsedItem);
           
           // Update product stock (increase for purchases)
-          await storage.updateProductStock(item.productId, parseFloat(item.quantity));
+          await storage.updateProductStock(item.productId, parseFloat(processedItem.quantity));
         }
       }
       
       res.status(201).json(entry);
     } catch (error: any) {
+      console.error("Error creating purchase entry:", error);
       res.status(400).json({ message: error.message });
     }
   });
@@ -255,10 +372,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/bank-cash-transactions", async (req, res) => {
     try {
-      const transactionData = insertBankCashTransactionSchema.parse(req.body);
-      const transaction = await storage.createBankCashTransaction(transactionData);
+      const transactionData = { ...req.body };
+      
+      // Convert date string to Date object before validation
+      if (transactionData.transactionDate && typeof transactionData.transactionDate === 'string') {
+        transactionData.transactionDate = new Date(transactionData.transactionDate);
+      }
+      
+      const parsedTransactionData = insertBankCashTransactionSchema.parse(transactionData);
+      const transaction = await storage.createBankCashTransaction(parsedTransactionData);
       res.status(201).json(transaction);
     } catch (error: any) {
+      console.error("Error creating bank-cash transaction:", error);
       res.status(400).json({ message: error.message });
     }
   });
@@ -282,6 +407,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/gp-entries", async (req, res) => {
     try {
       const { items, ...entryData } = req.body;
+      
+      // Convert date string to Date object before validation
+      if (entryData.gpDate && typeof entryData.gpDate === 'string') {
+        entryData.gpDate = new Date(entryData.gpDate);
+      }
+      
       const parsedEntryData = insertGpEntrySchema.parse(entryData);
       
       const entry = await storage.createGpEntry(parsedEntryData);
@@ -295,6 +426,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(201).json(entry);
     } catch (error: any) {
+      console.error("Error creating GP entry:", error);
       res.status(400).json({ message: error.message });
     }
   });
@@ -342,6 +474,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       totalVendors: vendors.length,
       totalProducts: products.length,
     });
+  });
+
+  // Database management routes
+  app.get("/api/database/info", async (req, res) => {
+    try {
+      const info = await storage.getDatabaseInfo();
+      res.json(info);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/database/backup", async (req, res) => {
+    try {
+      const { backupPath } = req.body;
+      if (!backupPath) {
+        return res.status(400).json({ message: "Backup path is required" });
+      }
+      
+      await storage.backupDatabase(backupPath);
+      res.json({ message: "Database backed up successfully", path: backupPath });
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
   });
 
   const httpServer = createServer(app);

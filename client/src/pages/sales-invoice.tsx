@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { generateInvoicePDF } from "@/lib/pdf-generator";
 import type { Customer, Product } from "@shared/schema";
 
 const invoiceSchema = z.object({
@@ -41,7 +42,9 @@ export default function SalesInvoice() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [items, setItems] = useState<InvoiceItem[]>([]);
-  const [nextInvoiceNumber, setNextInvoiceNumber] = useState(`INV-${new Date().getFullYear()}-001`);
+  const [nextInvoiceNumber, setNextInvoiceNumber] = useState("");
+  const [nextChalanNumber, setNextChalanNumber] = useState("");
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
@@ -50,6 +53,22 @@ export default function SalesInvoice() {
       invoiceDate: new Date().toISOString().split('T')[0],
     },
   });
+
+  useEffect(() => {
+    async function fetchNext() {
+      try {
+        const res = await fetch(`/api/next-numbers`);
+        const json = await res.json();
+        setNextInvoiceNumber(json.invoiceNumber);
+        setNextChalanNumber(json.chalanNumber);
+        form.setValue("invoiceNumber", json.invoiceNumber);
+        form.setValue("chalanNumber", json.chalanNumber);
+      } catch (e) {
+        // ignore; keep defaults
+      }
+    }
+    fetchNext();
+  }, []);
 
   const { data: customers } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
@@ -158,6 +177,83 @@ export default function SalesInvoice() {
     createInvoiceMutation.mutate(invoiceData);
   };
 
+  const handleCreateAndDownload = async (data: InvoiceFormData) => {
+    if (items.length === 0) {
+      toast({
+        title: "Error",
+        description: "Please add at least one item",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGeneratingPDF(true);
+
+    const { subtotal, gstAmount, total } = calculateTotals();
+    
+    const invoiceData = {
+      ...data,
+      invoiceDate: new Date(data.invoiceDate),
+      subtotal: subtotal.toString(),
+      gstAmount: gstAmount.toString(),
+      totalAmount: total.toString(),
+      paidAmount: "0.00",
+      outstandingAmount: total.toString(),
+      status: "pending",
+      items: items.map(({ id, amount, gstAmount, totalAmount, ...item }) => ({
+        ...item,
+        amount: amount.toString(),
+        gstAmount: gstAmount.toString(),
+        totalAmount: totalAmount.toString(),
+      })),
+    };
+
+    try {
+      const invoice = await createInvoiceMutation.mutateAsync(invoiceData);
+      
+      // Generate and download PDF
+      const customer = customers?.find(c => c.id === data.customerId);
+      if (customer && invoice) {
+        await generateInvoicePDF({
+          invoice: {
+            invoiceNumber: data.invoiceNumber,
+            chalanNumber: data.chalanNumber,
+            invoiceDate: new Date(data.invoiceDate),
+            customer: {
+              name: customer.name,
+              address: customer.address || undefined,
+              phone: customer.phone || undefined,
+              gstNumber: customer.gstNumber || undefined,
+            },
+            items: items.map(item => ({
+              ...item,
+              product: products?.find(p => p.id === item.productId) ? {
+                name: products.find(p => p.id === item.productId)!.name,
+                color: products.find(p => p.id === item.productId)!.color || undefined,
+                unit: products.find(p => p.id === item.productId)!.unit,
+              } : undefined,
+            })),
+          },
+          totals: { subtotal, gstAmount, total },
+        });
+      }
+      
+      toast({
+        title: "Success!",
+        description: "Invoice created and PDF downloaded successfully",
+      });
+    } catch (error) {
+      console.error("Error creating invoice:", error);
+      toast({
+        title: "Error",
+        description: "Failed to create invoice or download PDF",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGeneratingPDF(false);
+    }
+  };
+
   const totals = calculateTotals();
 
   return (
@@ -208,6 +304,7 @@ export default function SalesInvoice() {
               <Input
                 placeholder="INV-2024-001"
                 {...form.register("invoiceNumber")}
+                readOnly
               />
               {form.formState.errors.invoiceNumber && (
                 <p className="text-sm text-red-600">{form.formState.errors.invoiceNumber.message}</p>
@@ -219,6 +316,7 @@ export default function SalesInvoice() {
               <Input
                 placeholder="CH-2024-001"
                 {...form.register("chalanNumber")}
+                readOnly
               />
             </div>
           </CardContent>
@@ -345,9 +443,27 @@ export default function SalesInvoice() {
             Save as Draft
           </Button>
           <Button 
+            type="button" 
+            onClick={form.handleSubmit(handleCreateAndDownload)}
+            disabled={createInvoiceMutation.isPending || isGeneratingPDF}
+            className="bg-primary-600 hover:bg-primary-700"
+          >
+            {isGeneratingPDF ? (
+              <>
+                <i className="fas fa-spinner fa-spin mr-2"></i>
+                Creating & Downloading...
+              </>
+            ) : (
+              <>
+                <i className="fas fa-download mr-2"></i>
+                Create & Download PDF
+              </>
+            )}
+          </Button>
+          <Button 
             type="submit" 
             disabled={createInvoiceMutation.isPending}
-            className="bg-primary-600 hover:bg-primary-700"
+            variant="outline"
           >
             {createInvoiceMutation.isPending ? (
               <>

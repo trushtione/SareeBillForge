@@ -33,7 +33,7 @@ export default function Dashboard() {
       {/* Page Header */}
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-slate-900">Dashboard</h2>
-        <p className="text-slate-600">Overview of your textile business operations</p>
+        <p className="text-slate-600">Overview of your tax and business operations</p>
       </div>
 
       {/* Key Metrics Cards */}

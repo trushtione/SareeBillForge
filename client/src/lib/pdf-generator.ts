@@ -1,18 +1,18 @@
 interface InvoiceData {
   invoice: {
     invoiceNumber: string;
-    chalanNumber?: string;
+    chalanNumber?: string | null;
     invoiceDate: string | Date;
     customer: {
       name: string;
-      address?: string;
-      phone?: string;
-      gstNumber?: string;
+      address?: string | null;
+      phone?: string | null;
+      gstNumber?: string | null;
     };
     items: Array<{
       product?: {
         name: string;
-        color?: string;
+        color?: string | null;
         unit: string;
       };
       quantity: number;
@@ -32,38 +32,48 @@ interface InvoiceData {
 
 interface ReportData {
   title: string;
-  subtitle?: string;
-  data: Array<Record<string, any>>;
+  subtitle: string;
+  summary: Record<string, number | string>;
+  data: Record<string, any>[];
   columns: Array<{
     key: string;
     label: string;
     type?: 'text' | 'number' | 'currency' | 'date';
   }>;
-  summary?: Record<string, number>;
 }
 
 export async function generateInvoicePDF(invoiceData: InvoiceData): Promise<void> {
   try {
+    console.log("Starting invoice PDF generation...");
+    
     // Create PDF content using a simple HTML-to-PDF approach
     const pdfContent = generateInvoiceHTML(invoiceData);
+    console.log("HTML content generated successfully");
     
     // Create a new window/tab for printing
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      throw new Error('Could not open print window. Please allow popups.');
+      throw new Error('Could not open print window. Please allow popups for this site.');
     }
+
+    console.log("Print window opened successfully");
 
     printWindow.document.write(pdfContent);
     printWindow.document.close();
 
     // Wait for content to load then trigger print
     printWindow.onload = () => {
+      console.log("Content loaded, triggering print...");
       printWindow.print();
       // Close the window after printing
-      setTimeout(() => printWindow.close(), 1000);
+      setTimeout(() => {
+        printWindow.close();
+        console.log("Print window closed");
+      }, 1000);
     };
 
     // Also create a downloadable blob URL as backup
+    console.log("Creating downloadable HTML file...");
     const blob = new Blob([pdfContent], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -73,31 +83,44 @@ export async function generateInvoicePDF(invoiceData: InvoiceData): Promise<void
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    
+    console.log("HTML file download initiated");
 
   } catch (error) {
     console.error('Error generating PDF:', error);
-    throw new Error('Failed to generate PDF. Please try again.');
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+    throw new Error(`Failed to generate PDF: ${errorMessage}. Please try again.`);
   }
 }
 
 export async function generateReportPDF(reportData: ReportData): Promise<void> {
   try {
+    console.log("Starting report PDF generation...");
+    
     const pdfContent = generateReportHTML(reportData);
+    console.log("Report HTML content generated successfully");
     
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      throw new Error('Could not open print window. Please allow popups.');
+      throw new Error('Could not open print window. Please allow popups for this site.');
     }
+
+    console.log("Print window opened successfully");
 
     printWindow.document.write(pdfContent);
     printWindow.document.close();
 
     printWindow.onload = () => {
+      console.log("Report content loaded, triggering print...");
       printWindow.print();
-      setTimeout(() => printWindow.close(), 1000);
+      setTimeout(() => {
+        printWindow.close();
+        console.log("Report print window closed");
+      }, 1000);
     };
 
     // Also create downloadable version
+    console.log("Creating downloadable report HTML file...");
     const blob = new Blob([pdfContent], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -107,10 +130,13 @@ export async function generateReportPDF(reportData: ReportData): Promise<void> {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
+    
+    console.log("Report HTML file download initiated");
 
   } catch (error) {
     console.error('Error generating report PDF:', error);
-    throw new Error('Failed to generate report PDF. Please try again.');
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+    throw new Error(`Failed to generate report PDF: ${errorMessage}. Please try again.`);
   }
 }
 
@@ -256,7 +282,7 @@ function generateInvoiceHTML(data: InvoiceData): string {
     </head>
     <body>
       <div class="header">
-        <h1 class="company-name">TextilePro</h1>
+        <h1 class="company-name">SHANTOSHI TAX</h1>
         <p class="company-subtitle">Business Management System</p>
         <h2 class="invoice-title">TAX INVOICE</h2>
       </div>
@@ -460,7 +486,8 @@ function generateReportHTML(data: ReportData): string {
     </head>
     <body>
       <div class="header">
-        <h1 class="company-name">TextilePro</h1>
+        <h1 class="company-name">SHANTOSHI TAX</h1>
+        <p class="company-subtitle">Business Management System</p>
         <h2 class="report-title">${data.title}</h2>
         ${data.subtitle ? `<p class="report-subtitle">${data.subtitle}</p>` : ''}
       </div>

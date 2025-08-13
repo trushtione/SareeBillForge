@@ -1,0 +1,28 @@
+[
+  {
+    "id": "5918afae-51f9-40bf-959a-9030162bf005",
+    "createdAt": "2025-08-12T13:20:23.744Z",
+    "name": "kala tika",
+    "category": "saree",
+    "unit": "piece",
+    "color": "black",
+    "quality": "50600",
+    "rate": "5000.00",
+    "gstRate": "18.00",
+    "stock": "-120",
+    "minStock": "80"
+  },
+  {
+    "id": "70363e5b-3456-4723-a100-9ca6a8c5b8fb",
+    "createdAt": "2025-08-12T13:20:59.241Z",
+    "name": "khatta mitha",
+    "category": "saree",
+    "unit": "piece",
+    "color": "black",
+    "quality": "500",
+    "rate": "500.00",
+    "gstRate": "18.00",
+    "stock": "260",
+    "minStock": "100"
+  }
+]

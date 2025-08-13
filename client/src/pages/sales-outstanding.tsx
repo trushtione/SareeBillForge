@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { generateReportPDF } from "@/lib/pdf-generator";
 import type { SalesInvoice, Customer } from "@shared/schema";
 
 export default function SalesOutstanding() {
@@ -63,8 +64,38 @@ export default function SalesOutstanding() {
     return <Badge variant="outline">Current</Badge>;
   };
 
-  const handleExportPDF = () => {
-    console.log("Exporting outstanding report to PDF");
+  const handleExportPDF = async () => {
+    try {
+      const reportData = {
+        title: "Sales Outstanding Report",
+        subtitle: `Generated on ${new Date().toLocaleDateString('en-IN')}`,
+        summary: {
+          totalOutstanding: totalOutstanding,
+          totalInvoices: filteredInvoices.length,
+          overdueInvoices: overdueInvoices.length,
+        },
+        data: filteredInvoices.map(invoice => ({
+          invoiceNumber: invoice.invoiceNumber,
+          customer: getCustomerName(invoice.customerId),
+          date: new Date(invoice.invoiceDate).toLocaleDateString('en-IN'),
+          amount: parseFloat(invoice.totalAmount),
+          outstanding: parseFloat(invoice.outstandingAmount),
+          status: parseFloat(invoice.outstandingAmount) > 0 ? 'Outstanding' : 'Paid',
+        })),
+        columns: [
+          { key: "invoiceNumber", label: "Invoice No" },
+          { key: "customer", label: "Customer" },
+          { key: "date", label: "Date" },
+          { key: "amount", label: "Amount", type: "currency" as const },
+          { key: "outstanding", label: "Outstanding", type: "currency" as const },
+          { key: "status", label: "Status" },
+        ],
+      };
+
+      await generateReportPDF(reportData);
+    } catch (error) {
+      console.error("Error exporting PDF:", error);
+    }
   };
 
   if (isLoading) {

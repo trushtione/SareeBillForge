@@ -43,6 +43,12 @@ const navigation = [
       { name: "GP Register", href: "/gp-register", icon: "fas fa-handshake" },
     ],
   },
+  {
+    section: "Testing",
+    items: [
+      { name: "PDF Test", href: "/test-pdf", icon: "fas fa-file-pdf" },
+    ],
+  },
 ];
 
 export default function Sidebar() {
@@ -60,7 +66,7 @@ export default function Sidebar() {
                     {item.section}
                   </h3>
                   <div className="mt-2 space-y-1">
-                    {item.items.map((subItem) => {
+                    {item.items?.map((subItem) => {
                       const isActive = location === subItem.href;
                       return (
                         <Link key={subItem.href} href={subItem.href}>

@@ -21,6 +21,7 @@ import Products from "@/pages/products";
 import LedgerReports from "@/pages/ledger-reports";
 import BankCash from "@/pages/bank-cash";
 import GpRegister from "@/pages/gp-register";
+import TestPDF from "@/pages/test-pdf";
 import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
 
@@ -49,6 +50,7 @@ function Router() {
             <Route path="/ledger-reports" component={LedgerReports} />
             <Route path="/bank-cash" component={BankCash} />
             <Route path="/gp-register" component={GpRegister} />
+            <Route path="/test-pdf" component={TestPDF} />
             <Route component={NotFound} />
           </Switch>
         </main>

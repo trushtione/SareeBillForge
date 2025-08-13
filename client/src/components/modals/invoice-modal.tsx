@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -47,15 +47,35 @@ export default function InvoiceModal({ isOpen, onClose }: InvoiceModalProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [items, setItems] = useState<InvoiceItem[]>([]);
+  const [nextInvoiceNumber, setNextInvoiceNumber] = useState("");
+  const [nextChalanNumber, setNextChalanNumber] = useState("");
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
     defaultValues: {
-      invoiceNumber: `INV-${new Date().getFullYear()}-${String(Date.now()).slice(-3)}`,
+      invoiceNumber: nextInvoiceNumber,
       invoiceDate: new Date().toISOString().split('T')[0],
     },
   });
+
+  useEffect(() => {
+    async function fetchNext() {
+      try {
+        const res = await fetch(`/api/next-numbers`);
+        const json = await res.json();
+        setNextInvoiceNumber(json.invoiceNumber);
+        setNextChalanNumber(json.chalanNumber);
+        form.setValue("invoiceNumber", json.invoiceNumber);
+        form.setValue("chalanNumber", json.chalanNumber);
+      } catch (e) {
+        // ignore; defaults remain
+      }
+    }
+    if (isOpen) {
+      fetchNext();
+    }
+  }, [isOpen]);
 
   const { data: customers } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
@@ -180,11 +200,22 @@ export default function InvoiceModal({ isOpen, onClose }: InvoiceModalProps) {
       if (customer && invoice) {
         await generateInvoicePDF({
           invoice: {
-            ...invoice,
-            customer,
+            invoiceNumber: data.invoiceNumber,
+            chalanNumber: data.chalanNumber,
+            invoiceDate: new Date(data.invoiceDate),
+            customer: {
+              name: customer.name,
+              address: customer.address || undefined,
+              phone: customer.phone || undefined,
+              gstNumber: customer.gstNumber || undefined,
+            },
             items: items.map(item => ({
               ...item,
-              product: products?.find(p => p.id === item.productId),
+              product: products?.find(p => p.id === item.productId) ? {
+                name: products.find(p => p.id === item.productId)!.name,
+                color: products.find(p => p.id === item.productId)!.color || undefined,
+                unit: products.find(p => p.id === item.productId)!.unit,
+              } : undefined,
             })),
           },
           totals: { subtotal, gstAmount, total },
@@ -252,6 +283,7 @@ export default function InvoiceModal({ isOpen, onClose }: InvoiceModalProps) {
                 placeholder="INV-2024-"
                 className="w-full"
                 {...form.register("invoiceNumber")}
+                readOnly
               />
               {form.formState.errors.invoiceNumber && (
                 <p className="text-sm text-red-600 mt-1">{form.formState.errors.invoiceNumber.message}</p>
@@ -263,6 +295,7 @@ export default function InvoiceModal({ isOpen, onClose }: InvoiceModalProps) {
                 placeholder="CH-2024-"
                 className="w-full"
                 {...form.register("chalanNumber")}
+                readOnly
               />
             </div>
           </div>

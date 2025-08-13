@@ -1,0 +1,35 @@
+[
+  {
+    "invoiceId": "95149ca2-e9cf-4fa9-a745-ed5fa314e020",
+    "productId": "70363e5b-3456-4723-a100-9ca6a8c5b8fb",
+    "quantity": "40",
+    "rate": "500",
+    "amount": "20000",
+    "gstRate": "18",
+    "gstAmount": "3600",
+    "totalAmount": "23600",
+    "id": "5b4e3f0e-4a70-4489-8963-31b9716b58fb"
+  },
+  {
+    "invoiceId": "50ab763a-e8e4-4b1c-9cee-9f78efeefedf",
+    "productId": "5918afae-51f9-40bf-959a-9030162bf005",
+    "quantity": "600",
+    "rate": "5000",
+    "amount": "3000000",
+    "gstRate": "18",
+    "gstAmount": "540000",
+    "totalAmount": "3540000",
+    "id": "150313b3-edfa-4055-ab97-b8a100e36da9"
+  },
+  {
+    "invoiceId": "62f351bc-3425-4d6b-b56d-85ef5ea1a5ae",
+    "productId": "5918afae-51f9-40bf-959a-9030162bf005",
+    "quantity": "20",
+    "rate": "5000",
+    "amount": "100000",
+    "gstRate": "5",
+    "gstAmount": "5000",
+    "totalAmount": "105000",
+    "id": "fe63fde7-a9c3-4e71-bb8c-4ed827437aa0"
+  }
+]

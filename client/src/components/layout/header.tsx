@@ -24,8 +24,8 @@ export default function Header() {
                 <span className="text-primary-600 font-medium text-sm">JS</span>
               </div>
               <div className="text-sm">
-                <p className="font-medium text-slate-900">Jatin Saree Mills</p>
-                <p className="text-slate-500">Owner</p>
+                <p className="font-medium text-slate-900">SHANTOSHI TAX</p>
+                <p className="text-slate-500">Admin</p>
               </div>
             </div>
           </div>

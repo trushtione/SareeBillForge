@@ -1,0 +1,47 @@
+[
+  {
+    "id": "95149ca2-e9cf-4fa9-a745-ed5fa314e020",
+    "createdAt": "2025-08-12T13:21:39.144Z",
+    "invoiceNumber": "INV-2025-001",
+    "chalanNumber": "CH-2025-01",
+    "customerId": "c8ff485c-4e10-4162-a9fc-5937e54eae01",
+    "invoiceDate": "2025-08-12T00:00:00.000Z",
+    "subtotal": "20000",
+    "gstAmount": "3600",
+    "totalAmount": "23600",
+    "paidAmount": "0.00",
+    "outstandingAmount": "23600",
+    "status": "pending",
+    "notes": null
+  },
+  {
+    "id": "50ab763a-e8e4-4b1c-9cee-9f78efeefedf",
+    "createdAt": "2025-08-12T13:22:31.830Z",
+    "invoiceNumber": "INV-2025-002",
+    "chalanNumber": "CH-2025-02",
+    "customerId": "054b96ee-f927-4dd0-a859-3b2f8d5da5d9",
+    "invoiceDate": "2025-08-12T00:00:00.000Z",
+    "subtotal": "3000000",
+    "gstAmount": "540000",
+    "totalAmount": "3540000",
+    "paidAmount": "0.00",
+    "outstandingAmount": "3540000",
+    "status": "pending",
+    "notes": null
+  },
+  {
+    "id": "62f351bc-3425-4d6b-b56d-85ef5ea1a5ae",
+    "createdAt": "2025-08-12T15:58:41.102Z",
+    "invoiceNumber": "INV-2025-003",
+    "chalanNumber": "CH-2025-03",
+    "customerId": "054b96ee-f927-4dd0-a859-3b2f8d5da5d9",
+    "invoiceDate": "2025-08-12T00:00:00.000Z",
+    "subtotal": "100000",
+    "gstAmount": "5000",
+    "totalAmount": "105000",
+    "paidAmount": "0.00",
+    "outstandingAmount": "105000",
+    "status": "pending",
+    "notes": null
+  }
+]

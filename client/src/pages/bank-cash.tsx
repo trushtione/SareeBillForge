@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,13 +26,15 @@ export default function BankCash() {
   const form = useForm<InsertBankCashTransaction>({
     resolver: zodResolver(insertBankCashTransactionSchema),
     defaultValues: {
-      transactionType: "receipt",
-      accountType: "cash",
-      accountName: "",
-      amount: "0.00",
+      amount: "",
+      transactionType: "",
+      accountType: "",
+      transactionDate: new Date(),
       description: "",
+      accountName: "",
+      partyId: "",
+      partyType: "",
       referenceNumber: "",
-      transactionDate: new Date().toISOString().split('T')[0],
     },
   });
 
@@ -124,12 +126,8 @@ export default function BankCash() {
     return "-";
   };
 
-  const onSubmit = (data: InsertBankCashTransaction) => {
-    const transactionData = {
-      ...data,
-      transactionDate: new Date(data.transactionDate),
-    };
-    createTransactionMutation.mutate(transactionData);
+  const onSubmit: SubmitHandler<InsertBankCashTransaction> = (data) => {
+    createTransactionMutation.mutate(data);
   };
 
   const handleExportPDF = () => {
